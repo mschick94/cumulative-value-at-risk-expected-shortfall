@@ -330,7 +330,7 @@ if LaTeX
     if OneSided
         % One-sided alternative
         get_stars = @(t) repmat('*', 1, (t > 1.282) ...
-                                + (t > 1.645) + (t > 1.960));
+                                + (t > 1.645) + (t > 2.326));
     else
         % Two-sided alternative
         get_stars = @(t) repmat('*', 1, (abs(t) > 1.645) ...

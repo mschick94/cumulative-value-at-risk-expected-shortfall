@@ -113,7 +113,7 @@ FZ = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
 
 % Backtests
 BT = VaRESBacktest(VaRandES, R, 'alpha_level', alpha, ...
-    'Models_id', ModelEval);
+    'Models_id', ModelEval, 'DateStart', 20060201, 'DateEnd', 20231130);
 
 % Table for LaTeX
 FZTab = FZ.LaTeX;
@@ -122,7 +122,7 @@ disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
 
 
 %%% Add HEAVY models
-ModelEval = [14, 16, 33, 35, 25, 27, 45, 46, 38, 41, 31]; 
+ModelEval = [14, 16, 46, 45, 35, 33, 31, 30, 27, 41, 38];
 
 %%% Tick Loss (Quantile Score)
 QS = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
@@ -140,10 +140,36 @@ FZ = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
 
 % Backtests
 BT = VaRESBacktest(VaRandES, R, 'alpha_level', alpha, ...
-    'Models_id', ModelEval);
+    'Models_id', ModelEval, 'DateStart', 20060201, 'DateEnd', 20231130);
 
 % Table for LaTeX
 FZTab = FZ.LaTeX;
 FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
 disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
 
+
+%%% Add Skewness
+ModelEval = [16, 18, 33, 36, 27, 28]; 
+
+%%% Tick Loss (Quantile Score)
+QS = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'PrintTable', false, 'DateStart', 20060201, ...
+    'DateEnd', 20231130, 'ExcludeDates', [], ...
+    'Decimals', 3, 'EvalDates', EvalDates_sq.dates_eval, ...
+    'MCSLevel', SigLevel, 'Loss', 'QS');
+
+%%% FZ Loss
+FZ = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'PrintTable', false, 'DateStart', 20060201, ...
+    'DateEnd', 20231130, 'ExcludeDates', [], ...
+    'Decimals', 3, 'EvalDates', EvalDates_fz.dates_eval, ...
+    'MCSLevel', SigLevel, 'Loss', 'FZ');
+
+% Backtests
+BT = VaRESBacktest(VaRandES, R, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'DateStart', 20060201, 'DateEnd', 20231130);
+
+% Table for LaTeX
+FZTab = FZ.LaTeX;
+FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
+disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])

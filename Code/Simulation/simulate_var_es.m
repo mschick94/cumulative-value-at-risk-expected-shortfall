@@ -13,7 +13,7 @@ function VaRESOut = simulate_var_es(CopulaEst, Returns, PFweights, ...
 %                    GARCHpars/HEAVY_r_pars, mu, H_last, Rmat, and model
 %                    identifiers.
 %       Returns    : (TxK) matrix of observed returns
-%       PFweights  : (Kx1) or (1xK) vector of portfolio weights
+%       PFweights  : (TxK) matrix of portfolio weights
 %       alpha      : (1xP) vector of significance levels
 %                    e.g. [0.01, 0.025] for 99% and 97.5% VaR
 %
@@ -49,7 +49,7 @@ function VaRESOut = simulate_var_es(CopulaEst, Returns, PFweights, ...
 %                  .EmpiricalPits - logical, whether empirical PITs used
 %                  .assets        - asset names
 %                  .dates         - dates vector
-%                  .PFweights     - (1xK) portfolio weights used
+%                  .PFweights     - (TxK) portfolio weights used
 %                  .WindLength    - estimation window length
 %                  .ReestFreq     - re-estimation frequency
 %
@@ -79,11 +79,6 @@ M                = p.Results.M;
 RV               = p.Results.RV;
 ActualHStepPFRet = p.Results.ActualHStepPFRet;
 num_workers      = p.Results.NumWorkers;
-
-% Transform weight vector to row vector
-if size(PFweights, 1) > size(PFweights, 2)
-    PFweights = PFweights';
-end
 
 % Read out Copula setting
 assets     = CopulaEst.assets;
@@ -187,6 +182,12 @@ VaR  = NaN(T, 1, P); % NaN(T, H, P); if all h=1:H needed
 ES   = NaN(T, 1, P); % NaN(T, 1, P); Computationally more costly!
 PITs = NaN(T, 1);
 
+% For univariate portfolio models, check dimension of weights
+% Transform weight vector to matrix
+if max(size(PFweights)) == 1
+    PFweights = ones(T,1);
+end
+
 if num_workers > 1
     parfor t = t_start:T
         % Simulate H-step ahead returns at time t
@@ -206,8 +207,9 @@ if num_workers > 1
         % end
 
         % Only compute portfolio return at h=H
-        PFRet_H  = squeeze(sum(Rsim_t(H,:,:).*reshape(PFweights,1,1,K),3));
-        
+        PFRet_H = squeeze(sum(Rsim_t(H,:,:) .* ...
+                              reshape(PFweights(t,:),1,1,K), 3));
+
         % Sort and compute VaR/ES per horizon
         sorted_H = sort(PFRet_H);
         alpha_local = alpha;
@@ -241,8 +243,8 @@ else
         % end
 
         % Only compute portfolio return at h=H
-        PFRet_H  = squeeze(sum(Rsim_t(H,:,:).*reshape(PFweights,1,1,K),3));
-        
+        PFRet_H = squeeze(sum(Rsim_t(H,:,:) .* ...
+                              reshape(PFweights(t,:),1,1,K), 3));        
         % Sort and compute VaR/ES per horizon
         sorted_H = sort(PFRet_H);
         for p = 1:P

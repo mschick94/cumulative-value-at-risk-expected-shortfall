@@ -279,6 +279,16 @@ filename   = sprintf('Output/VaRandES/VaRandES_EquallyWeighted_%s.mat', ...
                      assets_str);
 save(filename, 'VaRandES');
 
+% Rename file for convenience
+K = max(size(VaRandES.assets));
+filename_short = sprintf('Output/VaRandES/VaRandES_EquallyWeighted_K_%d.mat', K);
+
+% 'f' = overwrite if it exists
+[ok, msg] = movefile(filename, filename_short, 'f');
+if ~ok
+    warning('Rename failed: %s', msg);
+end
+
 
 %% Monte Carlo - GARCH-N
 T_sim      = 5000;

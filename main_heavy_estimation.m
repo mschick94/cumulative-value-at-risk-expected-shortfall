@@ -121,4 +121,20 @@ VaRandES = simulate_all_var_es(EstOut, R, weightMat, alpha, ...
                                'H', Hsim, 'M', Msim, ...
                                'NumWorkers', NumberWorkers, ...
                                'RV', RV, ...
-                               'OutputName', 'EquallyWeighted_HEAVY_empirical');
+                               'OutputName', 'EquallyWeighted_HEAVY');
+
+% Rename file for convenience
+assets     = VaRandES.assets;
+assets_str = strjoin(assets, '_');
+filename   = sprintf('Output/VaRandES/VaRandES_EquallyWeighted_HEAVY_%s.mat', ...
+                     assets_str);
+
+load(filename);
+K = max(size(VaRandES.assets));
+filename_short = sprintf('Output/VaRandES/VaRandES_EquallyWeighted_HEAVY_K_%d.mat', K);
+
+% 'f' = overwrite if it exists
+[ok, msg] = movefile(filename, filename_short, 'f');
+if ~ok
+    warning('Rename failed: %s', msg);
+end

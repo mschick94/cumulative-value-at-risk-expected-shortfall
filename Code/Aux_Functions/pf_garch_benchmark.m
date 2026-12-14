@@ -13,13 +13,13 @@ function VaRandES = pf_garch_benchmark(dist, R, PFweights, VaRandES, ...
 %       dist          : String, marginal distribution
 %                       'norm', 't', 'skewt', 'laplace'
 %       R             : (TxK) matrix of observed returns
-%       PFweights     : (Kx1) or (1xK) vector of portfolio weights
+%       PFweights     : (Kx1) or (KxT) vector/matrix of portfolio weights
 %       VaRandES      : Struct, output from simulate_all_var_es. Alpha
 %                       levels read from VaRandES.alpha
 %       WindLength    : Scalar, estimation window length
 %       ReestFreq     : Scalar, re-estimation frequency in days
 %       assets        : Cell array of asset names
-%       dates         : (T x 1) date vector
+%       dates         : (Tx1) date vector
 %       NumberWorkers : Scalar, number of parallel workers
 %       Hsim          : Scalar, simulation horizon
 %       Msim          : Scalar, number of simulation paths
@@ -28,6 +28,8 @@ function VaRandES = pf_garch_benchmark(dist, R, PFweights, VaRandES, ...
 %       'EmpiricalPits' : Logical, use empirical PITs (default: false)
 %       'GJR'           : Logical, use GJR-GARCH instead of GARCH
 %                         (default: false)
+%       'PFName'        : String, identifier for model names
+%                         (default: 'EqualWeightedPF')
 %
 %   OUTPUT:
 %       VaRandES : Updated struct with PF benchmark VaR, ES and empirical 
@@ -45,25 +47,36 @@ function VaRandES = pf_garch_benchmark(dist, R, PFweights, VaRandES, ...
 p = inputParser;
 addParameter(p, 'EmpiricalPits', false);
 addParameter(p, 'GJR',           false);
+addParameter(p, 'PFName',        'EqualWeightedPF');
 parse(p, varargin{:});
 
 EmpiricalPits = p.Results.EmpiricalPits;
 GJR           = p.Results.GJR;
+PFName        = p.Results.PFName;
 
 % Model name for output struct
 if GJR
-    model_str = sprintf('EqualWeightedPF_GJRGARCH_%s', dist);
+    model_str = sprintf('%s_GJRGARCH_%s', PFName, dist);
 else
-    model_str = sprintf('EqualWeightedPF_GARCH_%s', dist);
+    model_str = sprintf('%s_GARCH_%s', PFName, dist);
 end
 if EmpiricalPits
     model_str = [model_str '_empirical'];
 end
 
 % Construct actual H-step ahead cumulative PF returns for PITs computation
-R_pf             = R * PFweights;   % (T x 1)
-CumSum           = cumsum(R_pf);
-T                = size(R_pf, 1);
+[T, K] = size(R);
+if isvector(PFweights)
+    w = PFweights(:)';    % force 1xK (works for Kx1 or 1xK input)
+    assert(numel(w) == K, 'Weight vector must have K elements.');
+    w = w .* ones(T,1);
+else
+    w = PFweights;
+    assert(isequal(size(w), [T K]), 'Weight matrix must be TxK.');
+end
+ActualPFRet      = sum(R .* w, 2); 
+R_pf             = ActualPFRet;
+CumSum           = cumsum(ActualPFRet);
 ActualHStepPFRet = NaN(T, 1);
 ActualHStepPFRet(1:T-Hsim+1) = CumSum(Hsim:T) - [0; CumSum(1:T-Hsim)];
 

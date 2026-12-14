@@ -13,7 +13,7 @@ function VaRESOut = simulate_all_var_es(EstOut, R, PFweights, ...
 %                   one field per model combination,
 %                   e.g., EstOut.GARCH_norm_CCC_norm
 %       R         : (TxK) matrix of observed returns
-%       PFweights : (Kx1) or (1xK) vector of portfolio weights
+%       PFweights : (Kx1) or (KxT) vector/matrix of portfolio weights
 %       alpha     : (1xP) vector of significance levels
 %                   e.g. [0.01, 0.025] for 99% and 97.5% VaR
 %
@@ -30,6 +30,8 @@ function VaRESOut = simulate_all_var_es(EstOut, R, PFweights, ...
 %                      (default: true)
 %       'OutputName' : String, identifier for output filename
 %                      (default: 'EquallyWeighted')
+%       'PFName'     : String, identifier for model names
+%                      (default: 'EqualWeightedPF')
 %
 %   OUTPUT:
 %       VaRESOut : Struct containing:
@@ -67,10 +69,12 @@ addParameter(p, 'RV',         []);
 addParameter(p, 'H',          []);
 addParameter(p, 'OutputName', 'EquallyWeighted');
 addParameter(p, 'ResumeFrom', []); 
+addParameter(p, 'PFName',     '[]');
 parse(p, varargin{:});
 
 H_aux      = p.Results.H;
 OutputName = p.Results.OutputName;
+PFName     = p.Results.PFName;
 
 % Build filename and check existence to avoid accidentally overwriting it
 first_model = fieldnames(EstOut);
@@ -84,11 +88,18 @@ if exist(filename, 'file')
            'delete manually to overwrite:\n%s'], filename);
 end
 
-
 % Construct actual H-step ahead cumulative PF returns for PITs computation
-ActualPFRet = R * PFweights;   % (T x 1)
+[T, K] = size(R);
+if isvector(PFweights)
+    w = PFweights(:)';    % force 1xK (works for Kx1 or 1xK input)
+    assert(numel(w) == K, 'Weight vector must have K elements.');
+    w = w .* ones(T,1);
+else
+    w = PFweights;
+    assert(isequal(size(w), [T K]), 'Weight matrix must be TxK.');
+end
+ActualPFRet = sum(R .* w, 2); 
 CumSum      = cumsum(ActualPFRet);
-T           = size(ActualPFRet, 1);
 ActualHStepPFRet = NaN(T, 1);
 ActualHStepPFRet(1:T-H_aux+1) = CumSum(H_aux:T) - [0; CumSum(1:T-H_aux)];
 
@@ -107,7 +118,7 @@ m_start     = 1;
 p = length(alpha);
 for m = m_start:J
     model_name = model_names{m};
-    result = simulate_var_es(EstOut.(model_name), R, PFweights, alpha, ...
+    result = simulate_var_es(EstOut.(model_name), R, w, alpha, ...
                              'ActualHStepPFRet', ActualHStepPFRet, ...
                              varargin{:});
     j = j + 1;
@@ -130,10 +141,15 @@ for m = m_start:J
     VaRESOut.VaR(:, j, :, :) = result.VaR(:, 1, :, :);
     VaRESOut.ES(:, j, :, :)  = result.ES(:, 1, :, :);
     VaRESOut.EmpPITs(:, j)   = result.PITs;
-    VaRESOut.Models{j, 1}    = model_name;
+    if ~isempty(PFName)
+        model_name_str = [PFName '_' model_name];
+    else
+        model_name_str = model_name;
+    end
+    VaRESOut.Models{j, 1} = model_name_str;
 
     save('Output/VaRandES/checkpoint.mat', 'VaRESOut');
-    fprintf('Model %d/%d done: %s\n', j, J, model_name);
+    fprintf('Model %d/%d done: %s\n', j, J, model_name_str);
 end
 
 

@@ -23,6 +23,8 @@ function EstOut = estimate_garch(R, varargin)
 %       'RiskMetrics' : Logical, use RiskMetrics fixed parameters
 %                       [omega=0, alpha=0.06, beta=0.94] instead of
 %                       estimating — forces dist='norm' (default: false)
+%       'PFweights'   : (Kx1) or (KxT) vector/matrix of portfolio weights
+%                       (default: [])
 %
 %   OUTPUT:
 %       EstOut : Struct containing all estimation output
@@ -51,6 +53,7 @@ addParameter(p, 'dates',       []);
 addParameter(p, 'portfolio',   []);
 addParameter(p, 'SaveDisk',    false);
 addParameter(p, 'RiskMetrics', false);
+addParameter(p, 'PFweights',  []);
 parse(p, varargin{:});
 
 dist        = p.Results.dist;
@@ -62,10 +65,15 @@ dates       = p.Results.dates;
 portfolio   = p.Results.portfolio;
 SaveDisk    = p.Results.SaveDisk;
 RiskMetrics = p.Results.RiskMetrics;
+PFweights   = p.Results.PFweights;
 
 % Dimensions
 [T, K]  = size(R);
 t_start = W + 1;
+usePF   = ~isempty(PFweights);
+if usePF
+    K = 1;
+end
 
 % Set up parallel pool if requested
 if num_workers > 1
@@ -178,7 +186,11 @@ R_windows = cell(n_reest, K);
 for i = 1:n_reest
     t = reest_dates(i);
     for k = 1:K
-        R_windows{i,k} = R(t-W:t-1, k);
+        if usePF
+            R_windows{i,k} = R(t-W:t-1, :) * PFweights(t,:)';
+        else
+            R_windows{i,k} = R(t-W:t-1, k);
+        end
     end
 end
 
@@ -256,9 +268,19 @@ for t = t_start:T
             omega            = GARCHpars(t,1,k);
             alpha            = GARCHpars(t,2,k);
             beta             = GARCHpars(t,3,k);
-            H_last(t,k)      = omega + alpha*(R(t-2,k) - mu(t-1,k))^2 ...
-                               + beta*H_last(t-1,k);
-            new_res          = (R(t-1,k) - mu(t,k)) / sqrt(H_last(t,k));
+            if usePF
+                r_tm2 = R(t-2, :) * PFweights(t,:)';
+                r_tm1 = R(t-1, :) * PFweights(t,:)';
+            else
+                r_tm2 = R(t-2, k);
+                r_tm1 = R(t-1, k);
+            end
+            H_last(t,k) = omega + alpha*(r_tm2 - mu(t-1,k))^2 ...
+                          + beta*H_last(t-1,k);
+            new_res     = (r_tm1 - mu(t,k)) / sqrt(H_last(t,k));            
+            % H_last(t,k)      = omega + alpha*(R(t-2,k) - mu(t-1,k))^2 ...
+            %                    + beta*H_last(t-1,k);
+            % new_res          = (R(t-1,k) - mu(t,k)) / sqrt(H_last(t,k));
             std_res(:,k,t)   = [std_res(2:end,k,t-1); new_res];
             nu(t,k)          = nu(t-1,k);
             lambda(t,k)      = lambda(t-1,k);

@@ -51,15 +51,15 @@ elseif K == 50
 end
 
 % Rolling-window setting
-reest_freq = 21;    % re-estimate every 21 observations
+reest_freq = 1000;    % re-estimate every 21 observations
 WindLength = 1000;  % Window length
 
 % Simulation set-up
 Hsim = 10;
-Msim = 25000;
+Msim = 100; %25000
 
 % Number of workers for parallel computing 
-NumberWorkers = 4;
+NumberWorkers = 1; % 4
 
 
 %%% Specify strings to handle model names 
@@ -190,3 +190,4 @@ filename_short = sprintf('Output/VaRandES/VaRandES_MVPortfolio_K_%d.mat', K);
 if ~ok
     warning('Rename failed: %s', msg);
 end
+

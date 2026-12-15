@@ -69,7 +69,7 @@ addParameter(p, 'RV',         []);
 addParameter(p, 'H',          []);
 addParameter(p, 'OutputName', 'EquallyWeighted');
 addParameter(p, 'ResumeFrom', []); 
-addParameter(p, 'PFName',     '[]');
+addParameter(p, 'PFName',     []);
 parse(p, varargin{:});
 
 H_aux      = p.Results.H;

@@ -59,8 +59,7 @@ VarNames = VarNames(2:K+1);
 assets   = cellfun(@(x) x(2:end-1), VarNames, 'UniformOutput', false);
 assets_q = strcat("'", assets, "'");
 R        = table2array(ReturnData(:, assets_q));
-load(sprintf('Output/VaRandES/VaRandES_EquallyWeighted_%s.mat', ...
-             strjoin(assets, '_')));
+load(sprintf('Output/VaRandES/VaRandES_EquallyWeighted_K_%d.mat', K));
 
 % Prepare result structure to be merged with other models
 VaRandES.VaR = squeeze(VaRandES.VaR);

@@ -115,6 +115,30 @@ m_start     = 1;
 % j = length(VaRESOut.Models); 
 % m_start = j + 1;
 
+% Check if checkpoint.mat exists and continue from there
+ckpt = 'Output/VaRandES/checkpoint.mat';
+if exist(ckpt, 'file')
+    load(ckpt, 'VaRESOut');
+    j       = length(VaRESOut.Models);
+    m_start = j + 1;
+
+    % Check for correct run specs
+    expected = model_names(1:j);
+    if ~isempty(PFName)
+        expected = strcat([PFName '_'], expected);
+    end
+
+    if ~(isequal(VaRESOut.Models, expected) && ...
+         isequal(VaRESOut.assets, EstOut.(model_names{1}).assets))
+        error('mycode:badCheckpoint', ...
+              ['simulate_all_var_es: checkpoint belongs to a different ' ...
+               'run - delete manually:\n%s'], ckpt);
+    end
+
+    fprintf('Resuming from checkpoint: %d/%d models done\n', j, J);
+end
+
+% Loop over specifications
 p = length(alpha);
 for m = m_start:J
     model_name = model_names{m};

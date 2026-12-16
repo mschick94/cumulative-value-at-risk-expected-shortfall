@@ -20,7 +20,7 @@ ReturnData = readtable('CTC_RET.xlsx','VariableNamingRule','preserve');
 RVData     = load('Start_data_10_30_50_2002_2023.mat');
 
 % K = 10, 30, or 50
-K = 10;
+K = 50;
 
 % Specify assets (manually or by position in ReturnData) and extract data
 % assets = {'AXP', 'BA'}; % Manually selecting assets by name
@@ -51,15 +51,15 @@ elseif K == 50
 end
 
 % Rolling-window setting
-reest_freq = 1000;    % re-estimate every 21 observations
+reest_freq = 21;    % re-estimate every 21 observations
 WindLength = 1000;  % Window length
 
 % Simulation set-up
 Hsim = 10;
-Msim = 100; %25000
+Msim = 25000;
 
 % Number of workers for parallel computing 
-NumberWorkers = 1; % 4
+NumberWorkers = 4;
 
 
 %%% Specify strings to handle model names 

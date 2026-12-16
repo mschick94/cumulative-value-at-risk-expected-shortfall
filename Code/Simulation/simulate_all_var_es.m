@@ -98,11 +98,10 @@ else
     w = PFweights;
     assert(isequal(size(w), [T K]), 'Weight matrix must be TxK.');
 end
-ActualPFRet = sum(R .* w, 2); 
-CumSum      = cumsum(ActualPFRet);
-ActualHStepPFRet = NaN(T, 1);
-ActualHStepPFRet(1:T-H_aux+1) = CumSum(H_aux:T) - [0; CumSum(1:T-H_aux)];
-
+CR = cumsum(R, 1);
+RS = NaN(T, K);
+RS(1:T-H_aux+1, :) = CR(H_aux:T, :) - [zeros(1,K); CR(1:T-H_aux, :)];
+ActualHStepPFRet = sum(RS .* w, 2);  
 
 % Model specs
 model_names = fieldnames(EstOut);

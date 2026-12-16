@@ -74,11 +74,13 @@ else
     w = PFweights;
     assert(isequal(size(w), [T K]), 'Weight matrix must be TxK.');
 end
-ActualPFRet      = sum(R .* w, 2); 
-R_pf             = ActualPFRet;
-CumSum           = cumsum(ActualPFRet);
-ActualHStepPFRet = NaN(T, 1);
-ActualHStepPFRet(1:T-Hsim+1) = CumSum(Hsim:T) - [0; CumSum(1:T-Hsim)];
+CR = cumsum(R, 1);
+RS = NaN(T, K);
+RS(1:T-Hsim+1, :) = CR(Hsim:T, :) - [zeros(1,K); CR(1:T-Hsim, :)];
+ActualHStepPFRet  = sum(RS .* w, 2);
+
+R_pf = NaN(T, 1);
+R_pf(1:T-1) = sum(R(1:T-1, :) .* w(2:T, :), 2);   
 
 % Estimate marginals
 if GJR

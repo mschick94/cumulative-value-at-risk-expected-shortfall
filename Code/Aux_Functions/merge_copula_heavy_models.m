@@ -32,21 +32,20 @@ function VaRandES = merge_copula_heavy_models(VaRandES)
 
 % Read out estimation set-up
 K       = length(VaRandES.assets);
-WinL    = VaRandES.WindLength;
-H       = VaRandES.H;
+% WinL    = VaRandES.WindLength;
+% H       = VaRandES.H;
 T       = length(VaRandES.dates);
-t_start = WinL + 1;
-t_end   = T - H + 1;
+% t_start = WinL + 1;
+% t_end   = T - H + 1;
 
 
-% Flexibly reading in and adding Anne's VAR and ES output
+% Flexibly reading in and adding VAR and ES output
 merge_files = {
-    'Output/VaRandES/VaRandES_EquallyWeighted_HEAVY'
+    'Output/VaRandES/Equal Weights/Tw21/VaRandES_EquallyWeighted_HEAVY'
 };
-assets_str  = strjoin(VaRandES.assets, '_');
 
 for s = 1:length(merge_files)
-    data = load([merge_files{s} '_' assets_str]);
+    data = load(sprintf('%s_k_%d', merge_files{s}, K));
     data = data.VaRESOut;
     new_names = cellfun(@(x) strrep(strtrim(x), ' ', '_'), ...
                         data.Models, 'UniformOutput', false);

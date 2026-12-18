@@ -59,7 +59,8 @@ function FZEvalTable = score_fz(VaRES, R, varargin)
 %       'NBootstrap'   : Scalar, bootstrap replications (default: 50000)
 %       'Decimals'     : Scalar, decimal places in LaTeX table (default: 2)
 %       'MCSLevel'     : Scalar, MCS confidence level (default: 0.9)
-%       'PrintTable'   : Logical, display table in output window (default: true)
+%       'PrintTable'   : Logical, display table in output window 
+%                       (default: true)
 %
 %   OUTPUT:
 %       FZEvalTable : Struct containing:
@@ -117,6 +118,7 @@ addParameter(p, 'NBootstrap',   50000);
 addParameter(p, 'Decimals',     2);
 addParameter(p, 'MCSLevel',     0.1);
 addParameter(p, 'PrintTable',   true);
+addParameter(p, 'pfWeights',    'equal');
 parse(p, varargin{:});
 
 HEval        = p.Results.HEval;
@@ -142,10 +144,7 @@ alpha      = VaRES.alpha;
 PFweights  = VaRES.PFweights;
 WindLength = VaRES.WindLength;
 dates      = VaRES.dates;
-T          = size(dates,1);
 
-% Compute actual PF returns
-ActualPFRet = R * PFweights;
 
 % % Forecast horizons to evaluate (default is 1, ..., H)
 % n_h = size(VaRES.VaR, 3);   % 1 or H depending on what was stored
@@ -166,19 +165,34 @@ ActualPFRet = R * PFweights;
 % Hlength = max(size(HEval));
 
 % ONLY h = H used in this project so far; can be made flexible again later!
+H_max = max(HEval);
 if isempty(HEval)
     HEval = VaRES.H;
 end
 Hlength = 1; % Only one horizon provided to this function!
 n_h     = 1;
 
-% Cumulative PF returns up to max horizon needed
-H_max          = max(HEval);
-CumActualPFRet = NaN(T, H_max);
-CumSum         = cumsum(ActualPFRet);
-for h = 1:H_max
-    CumActualPFRet(1:T-h+1, h) = CumSum(h:T) - [0; CumSum(1:T-h)];
+% % Cumulative PF returns up to max horizon needed
+% H_max          = max(HEval);
+% CumActualPFRet = NaN(T, H_max);
+% CumSum         = cumsum(ActualPFRet);
+% for h = 1:H_max
+%     CumActualPFRet(1:T-h+1, h) = CumSum(h:T) - [0; CumSum(1:T-h)];
+% end
+
+% Compute actual PF returns
+[T, K] = size(R);
+if isvector(PFweights)
+    w = PFweights(:)' .* ones(T,1);
+else
+    w = PFweights;
+    assert(isequal(size(w), [T K]), 'Weight matrix must be TxK.');
 end
+
+CR = cumsum(R, 1);
+RS = NaN(T, K);
+RS(1:T-HEval+1, :) = CR(HEval:T, :) - [zeros(1,K); CR(1:T-HEval, :)];
+CumActualPFRet     = sum(RS .* w, 2);
 
 % Read out VaR and ES level
 if isempty(alpha_level)
@@ -214,7 +228,7 @@ for i = 1:Hlength  % Hlength = 1!
     hStepESmat  = ESmat(:, :, h_idx);   % (T x J)
 
     % Realized cumulative PF returns at horizon h
-    ActualCumPFRet = CumActualPFRet(:, h);
+    ActualCumPFRet = CumActualPFRet(:, h_idx);
 
     switch Loss
         case 'FZ'

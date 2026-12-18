@@ -20,7 +20,7 @@ ReturnData = readtable('CTC_RET.xlsx','VariableNamingRule','preserve');
 RVData     = load('Start_data_10_30_50_2002_2023.mat');
 
 % K = 10, 30, or 50
-K = 50;
+K = 10;
 
 % Specify assets (manually or by position in ReturnData) and extract data
 % assets = {'AXP', 'BA'}; % Manually selecting assets by name
@@ -157,7 +157,7 @@ dists = {'norm', 't', 'skewt', 'laplace'};
 for d = 1:length(dists)
     VaRandES = pf_garch_benchmark(dists{d}, R, weightMat, VaRandES, ...
         VaRandES.WindLength, VaRandES.ReestFreq, assets, dates, ...
-        NumberWorkers, Hsim, Msim, 'GJR', true, 'PFName', 'MVPF');
+        NumberWorkers, Hsim, Msim, 'GJR', true, 'PFName', 'Uni_MVPF');
 end
 
 % GJR-GARCH empirical

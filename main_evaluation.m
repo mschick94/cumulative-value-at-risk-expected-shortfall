@@ -43,7 +43,7 @@ BT_estpars_t  = BackTestSimTable(B, 'dist', 't', 'EstPars', true);
 
 
 
-%% Load model forecasts for K
+%% Forecast evaluation for equally weighted portfolio (varying K and alpha)
 clearvars -except ReturnData
 
 % Numbe of assets K = 10, 30, or 50
@@ -53,20 +53,24 @@ K = 50;
 alpha = 0.01;
 % alpha = 0.025;
 
-% Read in Returns as well as VaR and ES forecasts per model
+% Re-estimation frequency
+reest_freq = 21;
+
+% Portfolio weights: 'equal' and 'GMV'
+pfWeights = 'equal';
+
+% Read in Returns 
 VarNames = ReturnData.Properties.VariableNames;
 VarNames = VarNames(2:K+1);
 assets   = cellfun(@(x) x(2:end-1), VarNames, 'UniformOutput', false);
 assets_q = strcat("'", assets, "'");
 R        = table2array(ReturnData(:, assets_q));
-load(sprintf('Output/VaRandES/VaRandES_EquallyWeighted_K_%d.mat', K));
 
-% Prepare result structure to be merged with other models
-VaRandES.VaR = squeeze(VaRandES.VaR);
-VaRandES.ES  = squeeze(VaRandES.ES);
+% Read in VaR and ES forecasts per model
+VaRandES = load_copula_models(K, reest_freq, pfWeights);
 
-% Load univariate HEAVY multivariate RiskMetrics and HEAVY-GAS
-VaRandES = merge_mv_models(VaRandES);
+% Load univariate HEAVY and multivariate High Frequency models
+VaRandES = merge_mv_models(VaRandES, pfWeights);
 
 % Load copula HEAVY models
 VaRandES = merge_copula_heavy_models(VaRandES);
@@ -78,14 +82,14 @@ VaRandES = merge_copula_heavy_models(VaRandES);
 % VaRandES.dates   = VaRandES.dates(1001:end-9);
 
 
-%%% Out-of-sample evaluation
+%%% Out-of-sample evaluation of Baseline Models
 
 % MCS significance level
 SigLevel = 0.10;
 
-
 % Dates excluded based on median loss differentials and main models
-ModelEval = [12, 14, 16, 20, 10, 32, 33, 35, 34, 26, 30, 27, 29]; 
+ModelEval = [12, 14, 16, 20, 32, 35, 33, 34, 26, 30, 27, 29]; 
+
 EvalDates_sq = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
     'Models_id', ModelEval, 'ExcludeQuant', 0.005, ...
     'DateStart', 20060201, 'DateEnd', 20231130, 'MCSTest', false, ...
@@ -120,8 +124,8 @@ FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
 disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
 
 
-%%% Add HEAVY models
-ModelEval = [14, 16, 46, 45, 35, 33, 31, 30, 27, 41, 38];
+%%% Out-of-sample evaluation of HEAVY models
+ModelEval = [14, 16, 35, 33, 50, 49, 45, 43, 30, 27, 41, 38];
 
 %%% Tick Loss (Quantile Score)
 QS = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
@@ -147,7 +151,7 @@ FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
 disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
 
 
-%%% Add Skewness
+%%% Out-of-sample evaluation of Skewness
 ModelEval = [16, 18, 33, 36, 27, 28]; 
 
 %%% Tick Loss (Quantile Score)
@@ -172,3 +176,75 @@ BT = VaRESBacktest(VaRandES, R, 'alpha_level', alpha, ...
 FZTab = FZ.LaTeX;
 FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
 disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
+
+
+
+%% Forecast evaluation for GMV portfolio (varying K and alpha)
+clearvars -except ReturnData
+
+% Numbe of assets K = 50
+K = 50;
+
+% VaR and ES level
+alpha = 0.01;
+alpha = 0.025;
+
+% Re-estimation frequency
+reest_freq = 21;
+
+% Portfolio weights: 'equal' and 'GMV'
+pfWeights = 'GMV';
+
+% Read in Returns 
+VarNames = ReturnData.Properties.VariableNames;
+VarNames = VarNames(2:K+1);
+assets   = cellfun(@(x) x(2:end-1), VarNames, 'UniformOutput', false);
+assets_q = strcat("'", assets, "'");
+R        = table2array(ReturnData(:, assets_q));
+
+% Read in VaR and ES forecasts per model
+VaRandES = load_copula_models(K, reest_freq, pfWeights);
+
+% Load univariate HEAVY and multivariate High Frequency models
+VaRandES = merge_mv_models(VaRandES, pfWeights);
+
+% MCS significance level
+SigLevel = 0.10;
+
+% Dates excluded based on median loss differentials and main models
+ModelEval = [2, 3, 4, 5, 11, 14, 12, 13, 6, 10, 7, 9]; 
+
+EvalDates_sq = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'ExcludeQuant', 0.005, ...
+    'DateStart', 20060201, 'DateEnd', 20231130, 'MCSTest', false, ...
+    'Loss', 'QS');
+EvalDates_fz = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'ExcludeQuant', 0.005, ...
+    'DateStart', 20060201, 'DateEnd', 20231130, 'MCSTest', false, ...
+    'Loss', 'FZ');
+
+
+%%% Tick Loss (Quantile Score)
+QS = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'PrintTable', false, 'DateStart', 20060201, ...
+    'DateEnd', 20231130, 'ExcludeDates', [], ...
+    'Decimals', 3, 'EvalDates', EvalDates_sq.dates_eval, ...
+    'MCSLevel', SigLevel, 'Loss', 'QS');
+
+%%% FZ Loss
+FZ = score_fz(VaRandES, R, 'HEval', 10, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'PrintTable', false, 'DateStart', 20060201, ...
+    'DateEnd', 20231130, 'ExcludeDates', [], ...
+    'Decimals', 3, 'EvalDates', EvalDates_fz.dates_eval, ...
+    'MCSLevel', SigLevel, 'Loss', 'FZ');
+
+% Backtests
+BT = VaRESBacktest(VaRandES, R, 'alpha_level', alpha, ...
+    'Models_id', ModelEval, 'DateStart', 20060201, 'DateEnd', 20231130);
+
+% Table for LaTeX
+FZTab = FZ.LaTeX;
+FZTab.Properties.VariableNames = strcat(FZTab.Properties.VariableNames,'_2');
+disp([QS.LaTeX(:,1:3), FZTab(:,2:3), BT.LaTeX(:,2:end)])
+
+
